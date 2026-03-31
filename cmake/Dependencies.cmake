@@ -1,0 +1,63 @@
+# ==============================
+# Helper: register one header-only dependency target
+# ==============================
+function(project_add_header_only_dependency dep_name include_dir)
+  if(NOT TARGET "${dep_name}")
+    add_library("${dep_name}" INTERFACE)
+    target_include_directories("${dep_name}"
+      INTERFACE
+        "${include_dir}"
+    )
+  endif()
+endfunction()
+
+# Aggregated dependency target consumed by app/library targets.
+add_library(PROJECT_deps INTERFACE)
+
+# ==============================
+# Helper: register dependency with minimum required C++ standard
+# - If current C++ standard is high enough, dependency is linked.
+# ==============================
+function(project_register_dependency dep_name include_dir min_cxx)
+  if(NOT min_cxx MATCHES "^(11|14|17|20)$")
+    message(FATAL_ERROR "Invalid min_cxx=${min_cxx} for ${dep_name}. Use 11/14/17/20.")
+  endif()
+
+  project_add_header_only_dependency("${dep_name}" "${include_dir}")
+
+  if(CMAKE_CXX_STANDARD GREATER_EQUAL "${min_cxx}")
+    target_link_libraries(PROJECT_deps INTERFACE "${dep_name}")
+  endif()
+endfunction()
+
+# Basic guard for supported C++ standards in this template.
+if(CMAKE_CXX_STANDARD LESS 11)
+  message(FATAL_ERROR "Unsupported CMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}")
+endif()
+
+# ==============================
+# Dependency Layering (min-cxx model)
+# - Higher standards can reuse lower-standard dependencies.
+# ==============================
+project_register_dependency(
+  PROJECT_dep_base
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/demo_base/include"
+  11
+)
+project_register_dependency(
+  PROJECT_dep_cxx17
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/demo17/include"
+  17
+)
+project_register_dependency(
+  PROJECT_dep_cxx20
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/demo20/include"
+  20
+)
+project_register_dependency(
+  PROJECT_dep_asio
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/asio/include"
+  11
+)
+# Example of dependency-specific compile definition.
+target_compile_definitions(PROJECT_dep_asio INTERFACE ASIO_STANDALONE)
