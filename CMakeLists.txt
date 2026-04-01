@@ -169,3 +169,5 @@ if(PROJECT_BUILD_EXAMPLES)
     endforeach()
   endif()
 endif()
+
+include(cmake/Distribution.cmake)

@@ -1,7 +1,11 @@
 # asio
 
-- source: standalone asio (vendor drop-in)
-- version: fill-your-version-here
-- license: Boost Software License 1.0
-- cxx: >=11
-- note: using header-only mode with ASIO_STANDALONE
+- source: https://think-async.com/Asio/
+- version: 1.30.2
+- license: BSL-1.0
+- cxx: >= 11
+
+## Notes
+
+- Put headers under `include/`.
+- Keep this file updated when upgrading the dependency.
