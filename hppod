@@ -397,6 +397,8 @@ def cmd_deploy(args, repo_root: pathlib.Path) -> int:
     # Bring full template capabilities.
     shutil.copytree(repo_root / "cmake", dst_root / "cmake")
     shutil.copytree(repo_root / "examples", dst_root / "examples")
+    if (repo_root / "tests").exists():
+        shutil.copytree(repo_root / "tests", dst_root / "tests")
     shutil.copytree(repo_root / "toolchains", dst_root / "toolchains")
     if (repo_root / "etc").exists():
         shutil.copytree(repo_root / "etc", dst_root / "etc")

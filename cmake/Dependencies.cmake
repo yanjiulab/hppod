@@ -110,5 +110,10 @@ project_register_dependency(
   "${CMAKE_CURRENT_LIST_DIR}/../third_party/cxxopts/include"
   11
 )
+# Tests only: Catch2 single-header (do not link into PROJECT_deps).
+project_add_header_only_dependency(
+  PROJECT_dep_catch2
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/catch2/include"
+)
 # Example of dependency-specific compile definition.
 target_compile_definitions(PROJECT_dep_asio INTERFACE ASIO_STANDALONE)

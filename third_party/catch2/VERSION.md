@@ -1,8 +1,8 @@
 # catch2
 
 - source: https://github.com/catchorg/Catch2
-- version: TODO
-- license: TODO
+- version: 2.13.9
+- license: BSL-1.0
 - cxx: >= 11
 
 ## Notes

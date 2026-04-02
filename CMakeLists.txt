@@ -30,6 +30,7 @@ option(PROJECT_BUILD_EXAMPLES "Build example targets if present" OFF)
 option(PROJECT_AUTO_GLOB_SOURCES "Auto collect src/**/*.cpp for executable/library" ON)
 option(PROJECT_AUTO_DISCOVER_EXAMPLES "Auto discover examples/*/main.cpp" ON)
 option(PROJECT_LIBRARY_EXCLUDE_MAIN "Exclude src/main.cpp from auto library sources" ON)
+option(PROJECT_BUILD_TESTS "Build unit tests (Catch2) and register with CTest" OFF)
 
 # ==============================
 # Target Configuration
@@ -205,5 +206,7 @@ if(PROJECT_BUILD_EXAMPLES)
     endforeach()
   endif()
 endif()
+
+include(cmake/Tests.cmake)
 
 include(cmake/Distribution.cmake)
