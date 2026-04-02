@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import argparse
+import json
 import pathlib
 import re
+import shutil
 import sys
 
 HPPOD_VERSION = "0.1.0"
@@ -195,6 +197,236 @@ def build_example_main_cpp(example_name: str) -> str:
     )
 
 
+def sanitize_identifier(text: str) -> str:
+    name = re.sub(r"[^a-zA-Z0-9_]", "_", text)
+    if not name:
+        raise ValueError("Identifier is empty after sanitization.")
+    if name[0].isdigit():
+        name = f"_{name}"
+    return name
+
+
+def discover_dependency_meta(repo_root: pathlib.Path):
+    result = {}
+    for row in collect_dependencies(repo_root):
+        cxx_min = 11
+        if row["cxx_min"] in {"11", "14", "17", "20"}:
+            cxx_min = int(row["cxx_min"])
+        result[row["name"]] = {"name": row["name"], "min_cxx": cxx_min}
+    return result
+
+
+def parse_deps_arg(raw_deps: str, available_deps):
+    requested = []
+    for token in raw_deps.split(","):
+        name = token.strip()
+        if not name:
+            continue
+        if name not in available_deps:
+            valid = ", ".join(sorted(available_deps.keys()))
+            raise ValueError(f"Unknown dependency '{name}'. Valid values: {valid}")
+        requested.append(name)
+
+    dedup = []
+    seen = set()
+    for name in requested:
+        if name in seen:
+            continue
+        seen.add(name)
+        dedup.append(name)
+    return dedup
+
+
+def select_dependencies(available_deps, deps_arg, cxx_arg):
+    if deps_arg:
+        return parse_deps_arg(deps_arg, available_deps)
+    if cxx_arg:
+        cxx_limit = int(cxx_arg)
+        selected = [
+            name for name, meta in sorted(available_deps.items())
+            if int(meta["min_cxx"]) <= cxx_limit
+        ]
+        return selected
+    return sorted(available_deps.keys())
+
+
+def compute_required_standard(selected_deps, available_deps):
+    required = 11
+    for dep in selected_deps:
+        required = max(required, int(available_deps[dep]["min_cxx"]))
+    return required
+
+
+def build_deploy_header(namespace: str) -> str:
+    guard = f"{namespace.upper()}_{namespace.upper()}_HPP_"
+    return (
+        f"#ifndef {guard}\n"
+        f"#define {guard}\n\n"
+        "#include <string>\n\n"
+        f"namespace {namespace} {{\n\n"
+        'inline const char* version() { return "0.1.0"; }\n\n'
+        "inline std::string build_message() {\n"
+        f'  return std::string("{namespace} version: ") + version();\n'
+        "}\n\n"
+        f"}}  // namespace {namespace}\n\n"
+        f"#endif  // {guard}\n"
+    )
+
+
+def build_deploy_main(namespace: str) -> str:
+    return (
+        "#include <iostream>\n"
+        f'#include "{namespace}/{namespace}.hpp"\n\n'
+        "int main() {\n"
+        f'  std::cout << "{namespace} startup" << std::endl;\n'
+        f'  std::cout << "{namespace} version: " << {namespace}::version() << std::endl;\n'
+        f"  std::cout << {namespace}::build_message() << std::endl;\n"
+        "  return 0;\n"
+        "}\n"
+    )
+
+
+def build_deploy_dependencies_cmake(selected_deps, available_deps) -> str:
+    lines = [
+        "# Helper: register one header-only dependency target",
+        "function(project_add_header_only_dependency dep_name include_dir)",
+        '  if(NOT TARGET "${dep_name}")',
+        '    add_library("${dep_name}" INTERFACE)',
+        '    target_include_directories("${dep_name}" INTERFACE "${include_dir}")',
+        "  endif()",
+        "endfunction()",
+        "",
+        "add_library(PROJECT_deps INTERFACE)",
+        "",
+        "function(project_register_dependency dep_name include_dir min_cxx)",
+        '  project_add_header_only_dependency("${dep_name}" "${include_dir}")',
+        "  if(CMAKE_CXX_STANDARD GREATER_EQUAL min_cxx)",
+        '    target_link_libraries(PROJECT_deps INTERFACE "${dep_name}")',
+        "  endif()",
+        "endfunction()",
+        "",
+    ]
+    for dep in selected_deps:
+        min_cxx = int(available_deps[dep]["min_cxx"])
+        target_name = f"PROJECT_dep_{re.sub(r'[^A-Za-z0-9_]', '_', dep)}"
+        lines.extend(
+            [
+                "project_register_dependency(",
+                f"  {target_name}",
+                f'  "${{CMAKE_CURRENT_LIST_DIR}}/../third_party/{dep}/include"',
+                f"  {min_cxx}",
+                ")",
+            ]
+        )
+        if dep == "asio":
+            lines.append("target_compile_definitions(PROJECT_dep_asio INTERFACE ASIO_STANDALONE)")
+    return "\n".join(lines) + "\n"
+
+
+def rewrite_file(path: pathlib.Path, old: str, new: str) -> None:
+    content = path.read_text(encoding="utf-8")
+    path.write_text(content.replace(old, new), encoding="utf-8")
+
+
+def cmd_deploy(args, repo_root: pathlib.Path) -> int:
+    dst_root = pathlib.Path(args.target_dir).resolve()
+    try:
+        project_name = sanitize_identifier(args.name)
+        namespace = sanitize_identifier(args.name.lower())
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    if dst_root.exists():
+        print(f"Error: target dir already exists: {dst_root}", file=sys.stderr)
+        return 1
+
+    available_deps = discover_dependency_meta(repo_root)
+    try:
+        selected_deps = select_dependencies(available_deps, args.deps, args.cxx)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    required_cxx = compute_required_standard(selected_deps, available_deps) if selected_deps else 11
+
+    dst_root.mkdir(parents=True, exist_ok=True)
+
+    # Bring full template capabilities.
+    shutil.copytree(repo_root / "cmake", dst_root / "cmake")
+    shutil.copytree(repo_root / "examples", dst_root / "examples")
+    shutil.copytree(repo_root / "toolchains", dst_root / "toolchains")
+    if (repo_root / "etc").exists():
+        shutil.copytree(repo_root / "etc", dst_root / "etc")
+    if (repo_root / "docs").exists():
+        shutil.copytree(repo_root / "docs", dst_root / "docs")
+    if (repo_root / ".gitignore").exists():
+        shutil.copy2(repo_root / ".gitignore", dst_root / ".gitignore")
+
+    (dst_root / "src").mkdir(parents=True, exist_ok=True)
+    (dst_root / "third_party").mkdir(parents=True, exist_ok=True)
+    include_dir = dst_root / "include" / namespace
+    include_dir.mkdir(parents=True, exist_ok=True)
+
+    (dst_root / "src" / "main.cpp").write_text(build_deploy_main(namespace), encoding="utf-8")
+    (include_dir / f"{namespace}.hpp").write_text(build_deploy_header(namespace), encoding="utf-8")
+    (dst_root / "cmake" / "Dependencies.cmake").write_text(
+        build_deploy_dependencies_cmake(selected_deps, available_deps), encoding="utf-8"
+    )
+    cmake_content = (repo_root / "CMakeLists.txt").read_text(encoding="utf-8")
+    cmake_content = re.sub(
+        r"project\([^)]+\)",
+        f"project({project_name} LANGUAGES CXX)",
+        cmake_content,
+        count=1,
+    )
+    (dst_root / "CMakeLists.txt").write_text(cmake_content, encoding="utf-8")
+
+    # Keep only the requested minimal source/header layout.
+    for src_file in (dst_root / "src").glob("*.cpp"):
+        if src_file.name != "main.cpp":
+            src_file.unlink()
+    # Remove copied complex source tree if present in template.
+    if (dst_root / "src" / "complex").exists():
+        shutil.rmtree(dst_root / "src" / "complex")
+
+    # Adapt examples copied from template to the deployed namespace.
+    for ex_main in (dst_root / "examples").glob("*/main.cpp"):
+        try:
+            rewrite_file(ex_main, '#include "project/app.hpp"', f'#include "{namespace}/{namespace}.hpp"')
+            rewrite_file(ex_main, "project::build_message()", f"{namespace}::build_message()")
+        except OSError:
+            continue
+
+    for dep in selected_deps:
+        src_dep = repo_root / "third_party" / dep
+        dst_dep = dst_root / "third_party" / dep
+        if src_dep.exists():
+            shutil.copytree(src_dep, dst_dep)
+
+    deploy_meta = {
+        "project_name": project_name,
+        "namespace": namespace,
+        "selected_deps": selected_deps,
+        "recommended_min_cxx": required_cxx,
+        "initial_version": "0.1.0",
+    }
+    (dst_root / "deploy.json").write_text(
+        json.dumps(deploy_meta, indent=2, ensure_ascii=True) + "\n",
+        encoding="utf-8",
+    )
+
+    print("Project deployed successfully.")
+    print(f"- target: {dst_root}")
+    print(f"- project name: {project_name}")
+    print(f"- namespace: {namespace}")
+    print(f"- selected deps: {', '.join(selected_deps) if selected_deps else '(none)'}")
+    print(f"- recommended min cxx: {required_cxx}")
+    print("Next:")
+    print(f"  cmake -S {dst_root} -B {dst_root}/build -DPROJECT_CXX_STANDARD={required_cxx}")
+    print(f"  cmake --build {dst_root}/build")
+    return 0
+
+
 def cmd_eg_new(args, repo_root: pathlib.Path) -> int:
     try:
         example_name = sanitize_example_name(args.name)
@@ -298,6 +530,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Overwrite examples/<name>/main.cpp if it already exists",
     )
 
+    deploy = subparsers.add_parser("deploy", help="Deploy a new minimal project")
+    deploy.add_argument("target_dir", help="Path to create the new project")
+    deploy.add_argument("--name", required=True, help="Project name and namespace seed")
+    deploy.add_argument(
+        "--deps",
+        help="Comma-separated dependency names to include in new project third_party",
+    )
+    deploy.add_argument(
+        "--cxx",
+        choices=["11", "14", "17", "20"],
+        help="Batch-select dependencies whose min cxx is <= this value",
+    )
+
     return parser
 
 
@@ -318,6 +563,8 @@ def main() -> int:
             return cmd_eg_new(args, repo_root)
         print("Error: missing eg subcommand. Use `hppod eg -h`.", file=sys.stderr)
         return 1
+    if args.command == "deploy":
+        return cmd_deploy(args, repo_root)
 
     parser.print_help()
     return 1

@@ -152,6 +152,7 @@ endif()
 # ==============================
 # Examples Auto-discovery
 # - One executable per examples/<name>/main.cpp
+# - Also compile sibling *.cpp files in that example directory
 # ==============================
 if(PROJECT_BUILD_EXAMPLES)
   if(NOT PROJECT_AUTO_DISCOVER_EXAMPLES)
@@ -163,7 +164,15 @@ if(PROJECT_BUILD_EXAMPLES)
     foreach(_example_main ${_example_entrypoints})
       get_filename_component(_example_dir "${_example_main}" DIRECTORY)
       get_filename_component(_example_name "${_example_dir}" NAME)
-      add_executable(${_example_name} "${_example_main}")
+      file(GLOB _example_sources CONFIGURE_DEPENDS
+        "${_example_dir}/*.cpp"
+        "${_example_dir}/*.cc"
+        "${_example_dir}/*.cxx"
+      )
+      if(_example_sources STREQUAL "")
+        set(_example_sources "${_example_main}")
+      endif()
+      add_executable(${_example_name} ${_example_sources})
       target_include_directories(${_example_name} PRIVATE ${PROJECT_INCLUDE_DIR})
       target_link_libraries(${_example_name} PRIVATE ${_project_link_target})
     endforeach()
