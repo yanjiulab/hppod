@@ -59,5 +59,45 @@ project_register_dependency(
   "${CMAKE_CURRENT_LIST_DIR}/../third_party/asio/include"
   11
 )
+project_register_dependency(
+  PROJECT_dep_cli
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/cli/include"
+  14
+)
+project_register_dependency(
+  PROJECT_dep_concurrentqueue
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/concurrentqueue/include"
+  11
+)
+project_register_dependency(
+  PROJECT_dep_httplib
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/httplib/include"
+  11
+)
+project_register_dependency(
+  PROJECT_dep_nlohmann
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/nlohmann/include"
+  11
+)
+project_register_dependency(
+  PROJECT_dep_sigslot
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/sigslot/include"
+  14
+)
+project_register_dependency(
+  PROJECT_dep_spdlog
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/spdlog/include"
+  11
+)
+project_register_dependency(
+  PROJECT_dep_tabulate
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/tabulate/include"
+  11
+)
+project_register_dependency(
+  PROJECT_dep_toml
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/toml/include"
+  11
+)
 # Example of dependency-specific compile definition.
 target_compile_definitions(PROJECT_dep_asio INTERFACE ASIO_STANDALONE)
