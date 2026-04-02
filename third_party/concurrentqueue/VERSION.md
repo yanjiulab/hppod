@@ -1,6 +1,6 @@
 # concurrentqueue
 
-- source: TODO
+- source: https://github.com/cameron314/concurrentqueue
 - version: TODO
 - license: TODO
 - cxx: >= 11

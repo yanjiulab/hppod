@@ -1,6 +1,6 @@
 # readerwriterqueue
 
-- source: TODO
+- source: https://github.com/cameron314/readerwriterqueue
 - version: TODO
 - license: TODO
 - cxx: >= 11

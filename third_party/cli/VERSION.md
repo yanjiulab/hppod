@@ -3,7 +3,7 @@
 - source: https://github.com/daniele77/cli
 - version: TODO
 - license: TODO
-- cxx: >= 11
+- cxx: >= 14
 
 ## Notes
 

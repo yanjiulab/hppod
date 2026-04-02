@@ -1,8 +1,8 @@
 # async_simple
 
-- source: TODO
+- source: https://github.com/alibaba/async_simple
+- license: Apache-2.0
 - version: TODO
-- license: TODO
 - cxx: >= 20
 
 ## Notes

@@ -1,9 +1,9 @@
 # sqlite_orm
 
-- source: TODO
+- source: https://github.com/fnc12/sqlite_orm
 - version: TODO
 - license: TODO
-- cxx: >= 11
+- cxx: >= 14
 
 ## Notes
 

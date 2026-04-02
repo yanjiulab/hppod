@@ -1,9 +1,9 @@
 # iguana
 
-- source: TODO
+- source: https://github.com/qicosmos/iguana
 - version: TODO
 - license: TODO
-- cxx: >= 11
+- cxx: >= 17
 
 ## Notes
 

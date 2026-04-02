@@ -1,5 +1,9 @@
 # mini
 
+- cxx: >= 11
+- license: MIT
+- version: 0.9.18
+- source: https://github.com/metayeti/mINI
 - source: TODO
 - version: TODO
 - license: TODO

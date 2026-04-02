@@ -1,9 +1,9 @@
 # frozen
 
-- source: TODO
+- source: https://github.com/serge-sans-paille/frozen
 - version: TODO
 - license: TODO
-- cxx: >= 11
+- cxx: >= 14
 
 ## Notes
 

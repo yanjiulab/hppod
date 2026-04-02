@@ -1,6 +1,6 @@
 # cinatra
 
-- source: TODO
+- source: https://github.com/qicosmos/cinatra
 - version: TODO
 - license: TODO
 - cxx: >= 20

@@ -1,6 +1,6 @@
 # toml
 
-- source: ttps://github.com/ToruNiina/toml11
+- source: https://github.com/ToruNiina/toml11
 - version: TODO
 - license: TODO
 - cxx: >= 11

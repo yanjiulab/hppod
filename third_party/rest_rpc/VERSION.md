@@ -1,9 +1,9 @@
 # rest_rpc
 
-- source: TODO
+- source: https://github.com/qicosmos/rest_rpc
 - version: TODO
 - license: TODO
-- cxx: >= 11
+- cxx: >= 20
 
 ## Notes
 

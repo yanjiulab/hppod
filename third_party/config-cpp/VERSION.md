@@ -3,7 +3,7 @@
 - source: TODO
 - version: TODO
 - license: TODO
-- cxx: >= 11
+- cxx: >= 14
 
 ## Notes
 
