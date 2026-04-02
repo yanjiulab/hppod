@@ -314,8 +314,13 @@ def build_deploy_header(namespace: str) -> str:
 def build_deploy_main(namespace: str) -> str:
     return (
         "#include <iostream>\n"
+        '#include "config.h"\n'
         f'#include "{namespace}/{namespace}.hpp"\n\n'
         "int main() {\n"
+        '  std::cout << "project: " << HPPOD_PROJECT_NAME << std::endl;\n'
+        '  std::cout << "version: " << HPPOD_PROJECT_VERSION << std::endl;\n'
+        '  std::cout << "build_time: " << HPPOD_PROJECT_BUILD_TIME << std::endl;\n'
+        '  std::cout << "git_commit: " << HPPOD_PROJECT_GIT_COMMIT << std::endl;\n'
         f'  std::cout << "{namespace} startup" << std::endl;\n'
         f'  std::cout << "{namespace} version: " << {namespace}::version() << std::endl;\n'
         f"  std::cout << {namespace}::build_message() << std::endl;\n"
@@ -399,6 +404,8 @@ def cmd_deploy(args, repo_root: pathlib.Path) -> int:
         shutil.copytree(repo_root / "docs", dst_root / "docs")
     if (repo_root / ".gitignore").exists():
         shutil.copy2(repo_root / ".gitignore", dst_root / ".gitignore")
+    if (repo_root / "config.h.in").exists():
+        shutil.copy2(repo_root / "config.h.in", dst_root / "config.h.in")
 
     (dst_root / "src").mkdir(parents=True, exist_ok=True)
     (dst_root / "third_party").mkdir(parents=True, exist_ok=True)

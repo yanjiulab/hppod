@@ -4,6 +4,10 @@
 #include <memory>
 #include <string>
 
+// #define YAML_SUPPORT 1
+#define JSON_SUPPORT 1
+#define TOML_SUPPORT 1
+
 #if defined(YAML_SUPPORT)
 // Helper function for unmarshaling yaml
 #include "config-cpp/unmarshal-yaml.h"

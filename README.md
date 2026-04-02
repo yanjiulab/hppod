@@ -77,13 +77,20 @@ Overwrite existing example entrypoint:
 Use:
 
 ```bash
-python tools/scaffold_new_project.py /path/to/new_project \
+./hppod deploy /path/to/new_project \
   --name my_project \
-  --namespace my_project \
   --deps asio,CLI11,nlohmann
 ```
 
-This copies the template, rewrites project identifiers, and keeps only selected dependencies.
+Or batch-select dependencies by C++ standard:
+
+```bash
+./hppod deploy /path/to/new_project \
+  --name my_project \
+  --cxx 17
+```
+
+This deploys a full hppod-style project (including `cmake/`, `examples/`, `toolchains/`, `docs/`, and `.gitignore`), rewrites project identifiers, and keeps only selected dependencies.
 
 ## Build, Cross-Compile, and Distribution
 

@@ -4,6 +4,7 @@ cmake_minimum_required(VERSION 3.16)
 # Project Metadata
 # ==============================
 project(cpp_header_only_template LANGUAGES CXX)
+set(PROJECT_VERSION "0.1.0" CACHE STRING "Project semantic version")
 
 # ==============================
 # C++ Standard Selection
@@ -58,6 +59,28 @@ endif()
 include(cmake/Dependencies.cmake)
 
 set(PROJECT_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
+set(PROJECT_GENERATED_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
+find_package(Git QUIET)
+set(PROJECT_GIT_COMMIT "unknown")
+if(GIT_FOUND)
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" rev-parse --short HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE PROJECT_GIT_COMMIT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+  )
+endif()
+if(PROJECT_GIT_COMMIT STREQUAL "")
+  set(PROJECT_GIT_COMMIT "unknown")
+endif()
+string(TIMESTAMP PROJECT_BUILD_TIME "%Y-%m-%d %H:%M:%S")
+configure_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/config.h.in"
+  "${PROJECT_GENERATED_INCLUDE_DIR}/config.h"
+  @ONLY
+)
 
 # ==============================
 # Helper: recursively collect C++ source files from src/
@@ -105,6 +128,7 @@ if(PROJECT_BUILD_LIBRARY)
     target_include_directories(${PROJECT_LIBRARY_TARGET_NAME}
       INTERFACE
         ${PROJECT_INCLUDE_DIR}
+        ${PROJECT_GENERATED_INCLUDE_DIR}
     )
     target_link_libraries(${PROJECT_LIBRARY_TARGET_NAME}
       INTERFACE
@@ -123,6 +147,7 @@ if(PROJECT_BUILD_LIBRARY)
     target_include_directories(${PROJECT_LIBRARY_TARGET_NAME}
       PUBLIC
         ${PROJECT_INCLUDE_DIR}
+        ${PROJECT_GENERATED_INCLUDE_DIR}
     )
     target_link_libraries(${PROJECT_LIBRARY_TARGET_NAME}
       PUBLIC
@@ -145,6 +170,7 @@ if(PROJECT_BUILD_EXECUTABLE)
   target_include_directories(${PROJECT_EXECUTABLE_TARGET_NAME}
     PRIVATE
       ${PROJECT_INCLUDE_DIR}
+      ${PROJECT_GENERATED_INCLUDE_DIR}
   )
   target_link_libraries(${PROJECT_EXECUTABLE_TARGET_NAME} PRIVATE ${_project_link_target})
 endif()
@@ -174,6 +200,7 @@ if(PROJECT_BUILD_EXAMPLES)
       endif()
       add_executable(${_example_name} ${_example_sources})
       target_include_directories(${_example_name} PRIVATE ${PROJECT_INCLUDE_DIR})
+      target_include_directories(${_example_name} PRIVATE ${PROJECT_GENERATED_INCLUDE_DIR})
       target_link_libraries(${_example_name} PRIVATE ${_project_link_target})
     endforeach()
   endif()

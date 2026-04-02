@@ -100,5 +100,15 @@ project_register_dependency(
   "${CMAKE_CURRENT_LIST_DIR}/../third_party/mini/include"
   11
 )
+project_register_dependency(
+  PROJECT_dep_config_cpp
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/config-cpp/include"
+  14
+)
+project_register_dependency(
+  PROJECT_dep_cxxopts
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/cxxopts/include"
+  11
+)
 # Example of dependency-specific compile definition.
 target_compile_definitions(PROJECT_dep_asio INTERFACE ASIO_STANDALONE)
