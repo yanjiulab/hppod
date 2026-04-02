@@ -25,7 +25,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # ==============================
 option(PROJECT_BUILD_EXECUTABLE "Build main executable target" ON)
 option(PROJECT_BUILD_LIBRARY "Build library target" ON)
-option(PROJECT_BUILD_EXAMPLES "Build example targets if present" ON)
+option(PROJECT_BUILD_EXAMPLES "Build example targets if present" OFF)
 option(PROJECT_AUTO_GLOB_SOURCES "Auto collect src/**/*.cpp for executable/library" ON)
 option(PROJECT_AUTO_DISCOVER_EXAMPLES "Auto discover examples/*/main.cpp" ON)
 option(PROJECT_LIBRARY_EXCLUDE_MAIN "Exclude src/main.cpp from auto library sources" ON)

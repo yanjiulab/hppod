@@ -2,7 +2,7 @@
 
 `hppod` means:
 
-- `hp` = **header-only**
+- `hpp` = **header-only hpp**
 - `pod` = **Portable Offline Development**
 
 Together: **hppod = header-only + portable offline development**.

@@ -40,25 +40,21 @@ endif()
 # - Higher standards can reuse lower-standard dependencies.
 # ==============================
 project_register_dependency(
-  PROJECT_dep_base
-  "${CMAKE_CURRENT_LIST_DIR}/../third_party/demo_base/include"
-  11
-)
-project_register_dependency(
-  PROJECT_dep_cxx17
-  "${CMAKE_CURRENT_LIST_DIR}/../third_party/demo17/include"
-  17
-)
-project_register_dependency(
-  PROJECT_dep_cxx20
-  "${CMAKE_CURRENT_LIST_DIR}/../third_party/demo20/include"
-  20
-)
-project_register_dependency(
   PROJECT_dep_asio
   "${CMAKE_CURRENT_LIST_DIR}/../third_party/asio/include"
   11
 )
+project_register_dependency(
+  PROJECT_dep_cinatra
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/cinatra/include"
+  20
+)
+project_register_dependency(
+  PROJECT_dep_async_simple
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/async_simple/include"
+  20
+)
+
 project_register_dependency(
   PROJECT_dep_cli
   "${CMAKE_CURRENT_LIST_DIR}/../third_party/cli/include"
@@ -97,6 +93,11 @@ project_register_dependency(
 project_register_dependency(
   PROJECT_dep_toml
   "${CMAKE_CURRENT_LIST_DIR}/../third_party/toml/include"
+  11
+)
+project_register_dependency(
+  PROJECT_dep_mini
+  "${CMAKE_CURRENT_LIST_DIR}/../third_party/mini/include"
   11
 )
 # Example of dependency-specific compile definition.

@@ -129,6 +129,38 @@ def build_version_md(name: str, source: str, version: str, license_name: str, cx
     )
 
 
+def upsert_dependency_registration(
+    deps_cmake: pathlib.Path, dep_name: str, min_cxx: str
+) -> bool:
+    if not deps_cmake.exists():
+        return False
+
+    content = deps_cmake.read_text(encoding="utf-8")
+    dep_path = f"/third_party/{dep_name}/include"
+    if dep_path in content:
+        return False
+
+    target_suffix = re.sub(r"[^A-Za-z0-9_]", "_", dep_name)
+    block = (
+        "project_register_dependency(\n"
+        f"  PROJECT_dep_{target_suffix}\n"
+        f'  "${{CMAKE_CURRENT_LIST_DIR}}/../third_party/{dep_name}/include"\n'
+        f"  {min_cxx}\n"
+        ")\n"
+    )
+
+    marker = "# Example of dependency-specific compile definition."
+    if marker in content:
+        content = content.replace(marker, block + marker)
+    else:
+        if not content.endswith("\n"):
+            content += "\n"
+        content += block
+
+    deps_cmake.write_text(content, encoding="utf-8")
+    return True
+
+
 def cmd_dep_list(args, repo_root: pathlib.Path) -> int:
     rows = collect_dependencies(repo_root)
     rows = filter_rows(rows, args.name, args.license_filter, args.cxx)
@@ -168,6 +200,12 @@ def cmd_dep_new(args, repo_root: pathlib.Path) -> int:
             print(f"Overwritten: {version_md}")
         else:
             print(f"Created: {version_md}")
+
+    deps_cmake = repo_root / "cmake" / "Dependencies.cmake"
+    if upsert_dependency_registration(deps_cmake, dep_name, args.cxx):
+        print(f"Updated: {deps_cmake} (registered {dep_name})")
+    else:
+        print(f"Skipped: {deps_cmake} (already registered or missing file)")
 
     print(f"Ready: {include_dir}")
     return 0
