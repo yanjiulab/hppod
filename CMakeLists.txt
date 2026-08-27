@@ -3,20 +3,29 @@ cmake_minimum_required(VERSION 3.16)
 # ==============================
 # Project Metadata
 # ==============================
-project(cpp_header_only_template LANGUAGES CXX)
+project(cpp_header_only_template LANGUAGES C CXX)
 set(PROJECT_VERSION "0.1.0" CACHE STRING "Project semantic version")
 
 # ==============================
-# C++ Standard Selection
-# - Use PROJECT_CXX_STANDARD to switch 11/14/17/20.
+# C/C++ Standard Selection
+# - Use PROJECT_C_STANDARD and PROJECT_CXX_STANDARD to switch c/c++ standards.
 # ==============================
+set(PROJECT_C_STANDARD "11" CACHE STRING "C standard to use: 99, 11, 17")
+set_property(CACHE PROJECT_C_STANDARD PROPERTY STRINGS 99 11 17)
 set(PROJECT_CXX_STANDARD "17" CACHE STRING "C++ standard to use: 11, 14, 17, 20")
 set_property(CACHE PROJECT_CXX_STANDARD PROPERTY STRINGS 11 14 17 20)
+
+if(NOT PROJECT_C_STANDARD MATCHES "^(99|11|17)$")
+  message(FATAL_ERROR "PROJECT_C_STANDARD must be one of: 99, 11, 17")
+endif()
 
 if(NOT PROJECT_CXX_STANDARD MATCHES "^(11|14|17|20)$")
   message(FATAL_ERROR "PROJECT_CXX_STANDARD must be one of: 11, 14, 17, 20")
 endif()
 
+set(CMAKE_C_STANDARD "${PROJECT_C_STANDARD}")
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD "${PROJECT_CXX_STANDARD}")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -91,6 +100,7 @@ function(project_collect_cpp_sources out_var)
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cxx"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
   )
   set(${out_var} ${_sources} PARENT_SCOPE)
 endfunction()
@@ -111,7 +121,7 @@ if(PROJECT_AUTO_GLOB_SOURCES)
   if(PROJECT_BUILD_LIBRARY AND PROJECT_LIBRARY_SOURCES STREQUAL "")
     set(_resolved_library_sources ${_auto_src_sources})
     if(PROJECT_LIBRARY_EXCLUDE_MAIN)
-      list(FILTER _resolved_library_sources EXCLUDE REGEX ".*/src/main\\.(cpp|cc|cxx)$")
+      list(FILTER _resolved_library_sources EXCLUDE REGEX ".*/src/main\\.(cpp|cc|cxx|c)$")
     endif()
   endif()
 endif()
@@ -138,7 +148,7 @@ if(PROJECT_BUILD_LIBRARY)
   else()
     if(PROJECT_LIBRARY_SOURCES STREQUAL "")
       if(_resolved_library_sources STREQUAL "")
-        message(FATAL_ERROR "PROJECT_LIBRARY_SOURCES is empty and no src/*.cpp found for STATIC/SHARED library")
+        message(FATAL_ERROR "PROJECT_LIBRARY_SOURCES is empty and no src/*.cpp or src/*.c found for STATIC/SHARED library")
       endif()
     endif()
 
@@ -163,7 +173,7 @@ endif()
 # ==============================
 if(PROJECT_BUILD_EXECUTABLE)
   if(_resolved_executable_sources STREQUAL "")
-    message(FATAL_ERROR "PROJECT_EXECUTABLE_SOURCES is empty and no src/*.cpp found")
+    message(FATAL_ERROR "PROJECT_EXECUTABLE_SOURCES is empty and no src/*.cpp or src/*.c found")
   endif()
   add_executable(${PROJECT_EXECUTABLE_TARGET_NAME}
     ${_resolved_executable_sources}
@@ -187,6 +197,7 @@ if(PROJECT_BUILD_EXAMPLES)
   else()
     file(GLOB _example_entrypoints CONFIGURE_DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/examples/*/main.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/examples/*/main.c"
     )
     foreach(_example_main ${_example_entrypoints})
       get_filename_component(_example_dir "${_example_main}" DIRECTORY)
@@ -195,6 +206,7 @@ if(PROJECT_BUILD_EXAMPLES)
         "${_example_dir}/*.cpp"
         "${_example_dir}/*.cc"
         "${_example_dir}/*.cxx"
+        "${_example_dir}/*.c"
       )
       if(_example_sources STREQUAL "")
         set(_example_sources "${_example_main}")

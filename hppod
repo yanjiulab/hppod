@@ -235,6 +235,22 @@ def build_example_main_cpp(example_name: str) -> str:
     )
 
 
+def build_example_main_c(example_name: str) -> str:
+    return (
+        "#include <stdio.h>\n\n"
+        "int main(void) {\n"
+        f'  printf("example: {example_name}\\n");\n'
+        "  return 0;\n"
+        "}\n"
+    )
+
+
+def build_example_main(example_name: str, language: str) -> str:
+    if language == "c":
+        return build_example_main_c(example_name)
+    return build_example_main_cpp(example_name)
+
+
 def sanitize_identifier(text: str) -> str:
     name = re.sub(r"[^a-zA-Z0-9_]", "_", text)
     if not name:
@@ -408,6 +424,8 @@ def cmd_deploy(args, repo_root: pathlib.Path) -> int:
         shutil.copy2(repo_root / ".gitignore", dst_root / ".gitignore")
     if (repo_root / "config.h.in").exists():
         shutil.copy2(repo_root / "config.h.in", dst_root / "config.h.in")
+    if (repo_root / ".clang-format").exists():
+        shutil.copy2(repo_root / ".clang-format", dst_root / ".clang-format")
 
     (dst_root / "src").mkdir(parents=True, exist_ok=True)
     (dst_root / "third_party").mkdir(parents=True, exist_ok=True)
@@ -422,7 +440,7 @@ def cmd_deploy(args, repo_root: pathlib.Path) -> int:
     cmake_content = (repo_root / "CMakeLists.txt").read_text(encoding="utf-8")
     cmake_content = re.sub(
         r"project\([^)]+\)",
-        f"project({project_name} LANGUAGES CXX)",
+        f"project({project_name} LANGUAGES C CXX)",
         cmake_content,
         count=1,
     )
@@ -477,22 +495,28 @@ def cmd_deploy(args, repo_root: pathlib.Path) -> int:
 def cmd_eg_new(args, repo_root: pathlib.Path) -> int:
     try:
         example_name = sanitize_example_name(args.name)
+        if example_name.lower().endswith(".c"):
+            example_name = example_name[:-2]
+        elif example_name.lower().endswith(".cpp"):
+            example_name = example_name[:-4]
+        language = args.lang
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
     examples_root = repo_root / "examples"
     example_root = examples_root / example_name
-    main_cpp = example_root / "main.cpp"
+    entrypoint_name = "main.c" if language == "c" else "main.cpp"
+    main_cpp = example_root / entrypoint_name
     readme_md = example_root / "README.md"
 
     example_root.mkdir(parents=True, exist_ok=True)
 
     if main_cpp.exists() and not args.force:
         print(f"Example scaffold exists: {example_root}")
-        print("main.cpp already exists; use --force to overwrite.")
+        print(f"{entrypoint_name} already exists; use --force to overwrite.")
     else:
-        main_cpp.write_text(build_example_main_cpp(example_name), encoding="utf-8")
+        main_cpp.write_text(build_example_main(example_name, language), encoding="utf-8")
         if args.force:
             print(f"Overwritten: {main_cpp}")
         else:
@@ -575,6 +599,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--force",
         action="store_true",
         help="Overwrite examples/<name>/main.cpp if it already exists",
+    )
+    eg_new.add_argument(
+        "--lang",
+        choices=["c", "cpp"],
+        default="cpp",
+        help="Source language for the scaffold (default: cpp)",
     )
 
     deploy = subparsers.add_parser("deploy", help="Deploy a new minimal project")
