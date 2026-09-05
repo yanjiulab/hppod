@@ -106,9 +106,6 @@ cmake --build build -j
 ```bash
 cmake -S . -B build-arm \
   -DCMAKE_TOOLCHAIN_FILE=toolchains/arm-linux-gnueabihf.cmake \
-  -DARM_GNUEABIHF_GCC=/path/to/arm-linux-gnueabihf-gcc \
-  -DARM_GNUEABIHF_GXX=/path/to/arm-linux-gnueabihf-g++ \
-  -DARM_GNUEABIHF_SYSROOT=/path/to/arm-sysroot \
   -DPROJECT_CXX_STANDARD=17
 cmake --build build-arm -j
 ```
@@ -118,9 +115,6 @@ Or AArch64:
 ```bash
 cmake -S . -B build-aarch64 \
   -DCMAKE_TOOLCHAIN_FILE=toolchains/aarch64-linux-gnu.cmake \
-  -DAARCH64_LINUX_GNU_GCC=/path/to/aarch64-linux-gnu-gcc \
-  -DAARCH64_LINUX_GNU_GXX=/path/to/aarch64-linux-gnu-g++ \
-  -DAARCH64_LINUX_GNU_SYSROOT=/path/to/aarch64-sysroot \
   -DPROJECT_CXX_STANDARD=17
 cmake --build build-aarch64 -j
 ```

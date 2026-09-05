@@ -164,6 +164,7 @@ if(PROJECT_BUILD_LIBRARY)
       PUBLIC
         PROJECT_deps
     )
+    set_target_properties(${PROJECT_LIBRARY_TARGET_NAME} PROPERTIES OUTPUT_NAME "${PROJECT_NAME}")
   endif()
   set(_project_link_target ${PROJECT_LIBRARY_TARGET_NAME})
 endif()
@@ -184,6 +185,8 @@ if(PROJECT_BUILD_EXECUTABLE)
       ${PROJECT_GENERATED_INCLUDE_DIR}
   )
   target_link_libraries(${PROJECT_EXECUTABLE_TARGET_NAME} PRIVATE ${_project_link_target})
+  find_package(Threads REQUIRED)
+  target_link_libraries(${PROJECT_EXECUTABLE_TARGET_NAME} PRIVATE Threads::Threads)
 endif()
 
 # ==============================
